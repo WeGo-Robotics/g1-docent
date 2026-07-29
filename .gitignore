@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+.python_deps/
+.vendor/
+.git-data/
+.env
+data/maps/*.json
+!data/maps/.gitkeep
+logs/
+*.pcd
+vendor/unitree_slam/example/build/
+vendor/unitree_slam_example.zip

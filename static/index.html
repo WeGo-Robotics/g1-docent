@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111411" />
+    <title>G1 Docent · Spatial Console</title>
+    <link rel="stylesheet" href="/styles.css?v=readable-2" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="G1 Docent 홈">
+          <span class="brand-mark" aria-hidden="true">
+            <i></i><i></i><i></i>
+          </span>
+          <span>
+            <strong>G1 DOCENT</strong>
+            <small>SPATIAL OPERATIONS</small>
+          </span>
+        </a>
+
+        <nav class="module-nav" aria-label="시스템 모듈">
+          <button class="module-tab active" data-view="spatial">
+            <span class="tab-index">01</span>
+            SLAM & NAV
+          </button>
+          <button class="module-tab" data-view="voice">
+            <span class="tab-index">02</span>
+            VOICE
+            <span class="planned-badge">PLANNED</span>
+          </button>
+          <button class="module-tab" data-view="system">
+            <span class="tab-index">03</span>
+            SYSTEM
+          </button>
+        </nav>
+
+        <div class="top-status">
+          <span class="connection-dot" id="connectionDot"></span>
+          <span>
+            <small>ROBOT LINK</small>
+            <strong id="connectionLabel">연결 중</strong>
+          </span>
+          <span class="runtime-pill" id="runtimeMode">MOCK</span>
+          <button
+            class="display-scale"
+            id="displayScale"
+            type="button"
+            title="화면 배율 변경"
+          >UI 115%</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="view active" id="spatialView">
+          <aside class="workflow-panel">
+            <div class="panel-heading">
+              <div>
+                <span class="eyebrow">PRIMARY WORKFLOW</span>
+                <h1>공간 구축</h1>
+              </div>
+              <button
+                class="icon-button"
+                id="collapseWorkflow"
+                aria-label="워크플로 패널 접기"
+              >‹</button>
+            </div>
+
+            <div class="workflow">
+              <section class="workflow-step active" data-phase="mapping">
+                <button class="step-heading" type="button">
+                  <span class="step-number">01</span>
+                  <span>
+                    <small>SCAN ENVIRONMENT</small>
+                    <strong>맵 생성</strong>
+                  </span>
+                  <span class="step-state" id="mappingStepState">READY</span>
+                </button>
+                <div class="step-body">
+                  <p>SLAM을 시작한 뒤 G1을 천천히 이동해 공간을 스캔합니다.</p>
+                  <button class="primary-action" id="startMapping">
+                    <span class="action-icon">⌁</span>
+                    매핑 시작
+                  </button>
+
+                  <div class="control-label">
+                    <span>MANUAL DRIVE</span>
+                    <span class="safety-tag">매핑 중 활성</span>
+                  </div>
+                  <div class="teleop-zone">
+                    <div class="dpad" aria-label="G1 수동 이동">
+                      <button data-motion="forward" aria-label="전진">↑</button>
+                      <button data-motion="left" aria-label="왼쪽 이동">←</button>
+                      <button class="stop-key" data-motion="stop" aria-label="정지">■</button>
+                      <button data-motion="right" aria-label="오른쪽 이동">→</button>
+                      <button data-motion="backward" aria-label="후진">↓</button>
+                    </div>
+                    <div class="turn-controls">
+                      <button data-motion="turn-left">
+                        <span>↶</span> 좌회전
+                      </button>
+                      <button data-motion="turn-right">
+                        우회전 <span>↷</span>
+                      </button>
+                    </div>
+                    <div class="speed-readout">
+                      <span>제한 속도</span>
+                      <strong>0.30 m/s</strong>
+                    </div>
+                  </div>
+
+                  <div class="save-row">
+                    <label>
+                      <span>MAP NAME</span>
+                      <input
+                        id="mapName"
+                        value="docent_floor_01"
+                        maxlength="48"
+                        autocomplete="off"
+                      />
+                    </label>
+                    <button class="secondary-action" id="saveMap">맵 저장</button>
+                  </div>
+                </div>
+              </section>
+
+              <section class="workflow-step" data-phase="localization">
+                <button class="step-heading" type="button">
+                  <span class="step-number">02</span>
+                  <span>
+                    <small>LOAD & LOCALIZE</small>
+                    <strong>재위치 추정</strong>
+                  </span>
+                  <span class="step-state" id="localizeStepState">WAIT</span>
+                </button>
+                <div class="step-body">
+                  <p>저장한 맵과 초기 좌표를 기준으로 로봇 위치를 찾습니다.</p>
+                  <label class="field">
+                    <span>SAVED MAP</span>
+                    <select id="mapSelect">
+                      <option value="">저장된 맵 선택</option>
+                    </select>
+                  </label>
+                  <div class="coordinate-grid">
+                    <label><span>X / m</span><input id="initialX" type="number" step="0.1" value="0" /></label>
+                    <label><span>Y / m</span><input id="initialY" type="number" step="0.1" value="0" /></label>
+                    <label><span>YAW / rad</span><input id="initialYaw" type="number" step="0.1" value="0" /></label>
+                  </div>
+                  <button class="primary-action" id="startRelocation">
+                    재위치 추정 시작
+                  </button>
+                </div>
+              </section>
+
+              <section class="workflow-step" data-phase="navigation">
+                <button class="step-heading" type="button">
+                  <span class="step-number">03</span>
+                  <span>
+                    <small>SET DESTINATION</small>
+                    <strong>목적지 이동</strong>
+                  </span>
+                  <span class="step-state" id="navigationStepState">WAIT</span>
+                </button>
+                <div class="step-body">
+                  <p>지도 위를 클릭하거나 Waypoint를 선택해 목적지를 지정합니다.</p>
+                  <div class="coordinate-grid">
+                    <label><span>X / m</span><input id="goalX" type="number" step="0.1" value="2" /></label>
+                    <label><span>Y / m</span><input id="goalY" type="number" step="0.1" value="1" /></label>
+                    <label><span>YAW / rad</span><input id="goalYaw" type="number" step="0.1" value="0" /></label>
+                  </div>
+                  <div class="button-pair">
+                    <button class="primary-action" id="startNavigation">이동 시작</button>
+                    <button class="danger-action" id="pauseNavigation">일시정지</button>
+                  </div>
+                  <div class="save-row waypoint-row">
+                    <label>
+                      <span>WAYPOINT NAME</span>
+                      <input id="waypointName" placeholder="EXHIBIT_A" maxlength="48" />
+                    </label>
+                    <button class="secondary-action" id="saveWaypoint">저장</button>
+                  </div>
+                  <div class="waypoint-list" id="waypointList"></div>
+                </div>
+              </section>
+            </div>
+
+            <button class="shutdown-action" id="stopSlam">
+              <span>SLAM NODE</span>
+              <strong>종료</strong>
+            </button>
+          </aside>
+
+          <section class="map-stage">
+            <div class="map-toolbar">
+              <div class="map-title">
+                <span class="eyebrow">LIVE SPATIAL MAP</span>
+                <h2 id="mapTitle">새 맵 · 저장되지 않음</h2>
+              </div>
+              <div class="phase-indicator">
+                <span class="pulse-ring"></span>
+                <div>
+                  <small>CURRENT STATE</small>
+                  <strong id="phaseLabel">대기</strong>
+                </div>
+              </div>
+              <div class="map-tools" aria-label="지도 도구">
+                <button id="fitMap" title="지도 맞춤">⌗</button>
+                <button id="zoomOut" title="축소">−</button>
+                <span id="zoomLabel">100%</span>
+                <button id="zoomIn" title="확대">＋</button>
+              </div>
+            </div>
+
+            <div class="canvas-wrap" id="canvasWrap">
+              <canvas id="mapCanvas"></canvas>
+              <div class="map-empty" id="mapEmpty">
+                <div class="scan-glyph">
+                  <span></span><span></span><span></span>
+                  <i></i>
+                </div>
+                <strong>공간 데이터 대기 중</strong>
+                <p>매핑을 시작하면 PointCloud가 여기에 표시됩니다.</p>
+              </div>
+              <div class="map-legend">
+                <span><i class="legend-point"></i>Point cloud</span>
+                <span><i class="legend-robot"></i>G1 pose</span>
+                <span><i class="legend-path"></i>Trajectory</span>
+                <span><i class="legend-goal"></i>Goal</span>
+              </div>
+              <div class="map-coordinate" id="cursorCoordinate">X 0.00 · Y 0.00</div>
+              <div class="map-scale">
+                <span id="scaleBar"></span>
+                <small id="scaleLabel">1 m</small>
+              </div>
+            </div>
+
+            <div class="metric-strip">
+              <div>
+                <span class="metric-icon point-icon">∙∙</span>
+                <span><small>MAP POINTS</small><strong id="metricPoints">0</strong></span>
+              </div>
+              <div>
+                <span class="metric-icon">⌖</span>
+                <span><small>ROBOT POSE</small><strong id="metricPose">0.00, 0.00</strong></span>
+              </div>
+              <div>
+                <span class="metric-icon">⌁</span>
+                <span><small>DISTANCE</small><strong id="metricDistance">0.00 m</strong></span>
+              </div>
+              <div>
+                <span class="metric-icon">◷</span>
+                <span><small>MAPPING TIME</small><strong id="metricTime">00:00</strong></span>
+              </div>
+            </div>
+          </section>
+
+          <aside class="telemetry-panel">
+            <section class="robot-card">
+              <div class="card-heading">
+                <span class="eyebrow">ROBOT TELEMETRY</span>
+                <span class="live-badge"><i></i> LIVE</span>
+              </div>
+              <div class="robot-silhouette" aria-hidden="true">
+                <div class="robot-head"></div>
+                <div class="robot-body"><i></i></div>
+                <div class="robot-arm left"></div>
+                <div class="robot-arm right"></div>
+                <div class="robot-leg left"></div>
+                <div class="robot-leg right"></div>
+                <span class="robot-scan"></span>
+              </div>
+              <div class="pose-grid">
+                <div><small>X POSITION</small><strong id="poseX">0.000</strong><span>m</span></div>
+                <div><small>Y POSITION</small><strong id="poseY">0.000</strong><span>m</span></div>
+                <div><small>HEADING</small><strong id="poseYaw">0.0</strong><span>°</span></div>
+              </div>
+            </section>
+
+            <section class="topic-card">
+              <div class="card-heading">
+                <span class="eyebrow">DATA CHANNELS</span>
+                <span id="rosBridgeStatus" class="quiet-badge">ROS OFFLINE</span>
+              </div>
+              <div class="topic-list" id="topicList"></div>
+            </section>
+
+            <section class="event-card">
+              <div class="card-heading">
+                <span class="eyebrow">EVENT STREAM</span>
+                <button id="clearVisualLog">CLEAR</button>
+              </div>
+              <div class="event-list" id="eventList">
+                <p class="empty-events">이벤트를 기다리는 중입니다.</p>
+              </div>
+            </section>
+          </aside>
+        </section>
+
+        <section class="view module-placeholder" id="voiceView">
+          <div class="module-intro">
+            <span class="module-number">02</span>
+            <span class="eyebrow">INDEPENDENT MODULE</span>
+            <h2>Voice Intelligence</h2>
+            <p>LiveKit 오디오 전송과 LLM 에이전트를 독립적으로 시험하고, 안정화된 공간 시스템과 Orchestrator에서 연결합니다.</p>
+          </div>
+          <div class="architecture-flow">
+            <article class="planned-node">
+              <span>INPUT</span>
+              <strong>LiveKit Room</strong>
+              <p>마이크 스트림, 참가자, 연결 품질</p>
+              <i>NOT CONFIGURED</i>
+            </article>
+            <div class="flow-line"><span>audio</span></div>
+            <article class="planned-node">
+              <span>INTELLIGENCE</span>
+              <strong>LLM Agent</strong>
+              <p>STT, 대화 맥락, 명령 구조화</p>
+              <i>NOT CONFIGURED</i>
+            </article>
+            <div class="flow-line"><span>intent</span></div>
+            <article class="planned-node active-node">
+              <span>ORCHESTRATION</span>
+              <strong>Robot Skills</strong>
+              <p>Navigation, Stop, 설명 요청</p>
+              <i>SPATIAL READY</i>
+            </article>
+          </div>
+          <div class="future-metrics">
+            <article><small>ROOM STATUS</small><strong>Offline</strong><span>LiveKit</span></article>
+            <article><small>TRANSCRIPT</small><strong>—</strong><span>Streaming STT</span></article>
+            <article><small>RESPONSE LATENCY</small><strong>— ms</strong><span>Speech to speech</span></article>
+            <article><small>ACTIVE INTENT</small><strong>None</strong><span>Orchestrator</span></article>
+          </div>
+        </section>
+
+        <section class="view module-placeholder" id="systemView">
+          <div class="module-intro">
+            <span class="module-number">03</span>
+            <span class="eyebrow">SERVICE TOPOLOGY</span>
+            <h2>System Boundaries</h2>
+            <p>각 기능을 독립 시험할 수 있고, 장애가 다른 모듈로 전파되지 않도록 분리한 런타임 구조입니다.</p>
+          </div>
+          <div class="system-topology">
+            <article class="topology-node online">
+              <span>WEB</span><strong>Operator Console</strong><small>REST + SSE</small>
+            </article>
+            <div class="topology-link"></div>
+            <article class="topology-node online">
+              <span>CORE</span><strong>Spatial Controller</strong><small>State + Safety</small>
+            </article>
+            <div class="topology-branches">
+              <article class="topology-node"><span>RPC</span><strong>Unitree Adapter</strong><small>slam_operate · sport</small></article>
+              <article class="topology-node"><span>MAP</span><strong>ROS2 Bridge</strong><small>PointCloud2 · Odom</small></article>
+              <article class="topology-node planned"><span>VOICE</span><strong>LiveKit Agent</strong><small>Planned module</small></article>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+      <div class="confirm-modal" id="stopModal" aria-hidden="true">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="stopTitle">
+          <span class="danger-symbol">!</span>
+          <span class="eyebrow">DESTRUCTIVE OPERATION</span>
+          <h2 id="stopTitle">SLAM 노드를 종료할까요?</h2>
+          <p>현재 매핑 또는 Navigation이 중단됩니다. 단순히 이동을 멈추려면 Navigation 일시정지를 사용하세요.</p>
+          <div class="button-pair">
+            <button class="secondary-action" id="cancelStop">취소</button>
+            <button class="danger-action solid" id="confirmStop">SLAM 종료</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/app.js?v=2d-4"></script>
+  </body>
+</html>
