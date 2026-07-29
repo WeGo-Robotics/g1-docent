@@ -87,6 +87,16 @@ async function api(path, body = {}) {
   if (!response.ok || !payload.ok) {
     throw new Error(payload.error || "요청에 실패했습니다.");
   }
+  if (
+    payload.result
+    && typeof payload.result.code === "number"
+    && payload.result.code !== 0
+  ) {
+    const detail = payload.result.data?.message;
+    throw new Error(
+      detail || `로봇 API 요청에 실패했습니다. (code ${payload.result.code})`,
+    );
+  }
   return payload.result;
 }
 
@@ -113,8 +123,11 @@ function setBusy(button, busy, label) {
 async function command(button, path, body, successMessage) {
   setBusy(button, true);
   try {
-    await api(path, body);
+    const result = await api(path, body);
+    const response = await fetch("/api/state", { cache: "no-store" });
+    if (response.ok) updateState(await response.json());
     toast(successMessage);
+    return result;
   } catch (error) {
     toast(error.message, "error");
   } finally {
@@ -317,6 +330,10 @@ function updateState(nextState) {
   $$("[data-motion]").forEach((button) => {
     button.disabled = !mapping;
   });
+  const hasAvailableMap = state.saved_maps.some(
+    (map) => map.available !== false,
+  );
+  $("#startRelocation").disabled = mapping || !hasAvailableMap;
 
   renderTopics();
   renderEvents();
@@ -370,6 +387,53 @@ function renderEvents() {
     .join("");
 }
 
+function visibleEvents() {
+  return state.events
+    .filter((event) => event.time_ms > visualEventsClearedBefore)
+    .slice(0, 40);
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.select();
+  const copied = document.execCommand("copy");
+  textarea.remove();
+  if (!copied) throw new Error("브라우저가 클립보드 복사를 허용하지 않습니다.");
+}
+
+$("#copyVisualLog").addEventListener("click", async () => {
+  const events = visibleEvents();
+  if (!events.length) {
+    toast("복사할 이벤트가 없습니다.", "error");
+    return;
+  }
+
+  const text = events
+    .map((event) => {
+      const timestamp = new Date(event.time_ms)
+        .toLocaleString("sv-SE", { hour12: false });
+      return `[${timestamp}] [${event.level.toUpperCase()}] ${event.source} ${event.message}`;
+    })
+    .join("\n");
+
+  try {
+    await copyText(text);
+    toast(`이벤트 ${events.length}개를 복사했습니다.`);
+  } catch (error) {
+    toast(error.message, "error");
+  }
+});
+
 $("#clearVisualLog").addEventListener("click", () => {
   visualEventsClearedBefore = Date.now();
   renderEvents();
@@ -388,14 +452,21 @@ $("#collapseWorkflow").addEventListener("click", (event) => {
 function renderMaps() {
   const current = ui.mapSelect.value;
   const options = state.saved_maps
-    .map((map) => `<option value="${escapeHtml(map.name)}">${escapeHtml(map.name)}</option>`)
+    .map((map) => {
+      const unavailable = map.available === false;
+      const label = unavailable ? `${map.name} · PCD 없음` : map.name;
+      return `<option value="${escapeHtml(map.name)}"${unavailable ? " disabled" : ""}>${escapeHtml(label)}</option>`;
+    })
     .join("");
   const signature = state.saved_maps.map((map) => map.name).join("|");
   if (ui.mapSelect.dataset.signature !== signature) {
     ui.mapSelect.innerHTML = `<option value="">저장된 맵 선택</option>${options}`;
     ui.mapSelect.dataset.signature = signature;
     if (state.saved_maps.some((map) => map.name === current)) ui.mapSelect.value = current;
-    else if (state.saved_maps.length) ui.mapSelect.value = state.saved_maps[0].name;
+    else {
+      const firstAvailable = state.saved_maps.find((map) => map.available !== false);
+      ui.mapSelect.value = firstAvailable?.name || "";
+    }
   }
 }
 

@@ -46,7 +46,7 @@ CycloneDDS 0.10.x와 Python SDK를 격리 설치합니다.
 ./scripts/run_unitree.sh
 ```
 
-기본값은 `eth0`, `/home/unitree/maps`, 포트 `8080`입니다. 필요하면
+기본값은 `eth0`, `/home/unitree`, 포트 `8080`입니다. 필요하면
 `DOCENT_INTERFACE`, `DOCENT_MAP_DIRECTORY`, `DOCENT_PORT` 환경 변수로
 변경할 수 있습니다.
 
