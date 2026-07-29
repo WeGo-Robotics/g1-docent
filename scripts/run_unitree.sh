@@ -17,6 +17,6 @@ cd "${project_root}"
 exec python3.8 -m app.server \
   --mode unitree \
   --interface "${DOCENT_INTERFACE:-eth0}" \
-  --map-directory "${DOCENT_MAP_DIRECTORY:-/home/unitree/maps}" \
+  --map-directory "${DOCENT_MAP_DIRECTORY:-/home/unitree}" \
   --host 0.0.0.0 \
   --port "${DOCENT_PORT:-8080}"

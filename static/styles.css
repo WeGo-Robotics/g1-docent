@@ -158,7 +158,7 @@ button { color: inherit; }
   min-height: 0;
   height: 100%;
   overflow-x: hidden;
-  overflow-y: auto;
+  overflow-y: scroll;
   overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
   scrollbar-width: auto;
@@ -480,6 +480,8 @@ input:focus, select:focus { border-color: rgba(183,238,72,.5); }
 .topic-row small { color:var(--faint); font-size:8px; text-transform:uppercase; }
 .event-card { min-height:260px; }
 .card-heading button { border:0; background:transparent; color:var(--faint); font-size:7px; cursor:pointer; }
+.event-actions { display:flex; align-items:center; gap:9px; }
+.event-actions button:hover { color:var(--lime); }
 .event-list { margin-top:11px; max-height:260px; overflow-y:auto; }
 .event-row { display:grid; grid-template-columns:37px 1fr; gap:8px; padding:8px 0; border-bottom:1px solid var(--line-soft); }
 .event-row time { color:var(--faint); font:7px ui-monospace,monospace; }
@@ -548,27 +550,49 @@ input:focus, select:focus { border-color: rgba(183,238,72,.5); }
   .map-legend { flex-wrap:wrap; max-width:270px; }
 }
 @media (max-width: 920px) {
-  body { overflow:auto; }
-  .topbar { grid-template-columns:1fr auto; }
-  .module-nav { position:fixed; z-index:15; bottom:0; left:0; right:0; height:54px; background:var(--surface); border-top:1px solid var(--line); }
-  .module-tab { flex:1; min-width:0; }
-  .top-status { border:0; }
-  #spatialView { height:auto; min-height:calc(100vh - 126px); grid-template-columns:290px minmax(420px,1fr); padding-bottom:54px; }
-  .telemetry-panel { display:none; }
-  .workflow-panel { height:auto; overflow:visible; scrollbar-gutter:auto; }
-  .map-stage { min-height:calc(100vh - 126px); }
+  :root { --panel-width: 270px; --telemetry-width: 230px; }
+  .topbar {
+    grid-template-columns:
+      var(--panel-width) minmax(360px, 1fr) var(--telemetry-width);
+  }
+  #spatialView {
+    height: calc(var(--scaled-vh) - 72px);
+    min-height: 0;
+    grid-template-columns:
+      var(--panel-width) minmax(360px, 1fr) var(--telemetry-width);
+  }
+  .workflow-panel,
+  .telemetry-panel {
+    display: block;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: scroll;
+    scrollbar-gutter: stable;
+  }
+  .workflow-panel { display: flex; }
+  .map-stage { min-height: 0; }
   .architecture-flow { grid-template-columns:1fr; gap:12px; }
   .flow-line { width:1px; height:26px; justify-self:center; }
   .flow-line span { display:none; }
   .future-metrics { grid-template-columns:1fr 1fr; }
 }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (pointer: coarse) {
+  body { overflow:auto; }
   .topbar { grid-template-columns:1fr; height:62px; }
   .brand { border:0; }
   .top-status { display:none; }
   #spatialView { display:block; padding-bottom:54px; }
   #spatialView.workflow-collapsed { display:block; }
-  .workflow-panel { border:0; max-height:none; }
+  .workflow-panel {
+    border:0;
+    height:auto;
+    max-height:none;
+    overflow:visible;
+    scrollbar-gutter:auto;
+  }
+  .telemetry-panel { display:none; }
+  .module-nav { position:fixed; z-index:15; bottom:0; left:0; right:0; height:54px; background:var(--surface); border-top:1px solid var(--line); }
+  .module-tab { flex:1; min-width:0; }
   .map-stage { min-height:620px; grid-template-rows:74px 470px auto; }
   .map-toolbar { grid-template-columns:1fr auto; }
   .phase-indicator { display:none; }

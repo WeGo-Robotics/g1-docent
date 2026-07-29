@@ -67,7 +67,25 @@ class MockSlamAdapter(SlamAdapter):
     def save_map(self, path: str) -> Dict[str, Any]:
         map_path = Path(path)
         map_path.parent.mkdir(parents=True, exist_ok=True)
-        map_path.touch(exist_ok=True)
+        map_path.write_text(
+            "\n".join(
+                (
+                    "# .PCD v0.7 - Point Cloud Data file format",
+                    "VERSION 0.7",
+                    "FIELDS x y z",
+                    "SIZE 4 4 4",
+                    "TYPE F F F",
+                    "COUNT 1 1 1",
+                    "WIDTH 0",
+                    "HEIGHT 1",
+                    "VIEWPOINT 0 0 0 1 0 0 0",
+                    "POINTS 0",
+                    "DATA ascii",
+                    "",
+                )
+            ),
+            encoding="ascii",
+        )
 
         def apply(state):
             state.phase = "map_saved"
